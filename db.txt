@@ -1,0 +1,21 @@
+CREATE DATABASE librarydb;
+USE librarydb;
+
+CREATE TABLE books (
+    book_id INT PRIMARY KEY,
+    name VARCHAR(100),
+    author VARCHAR(100)
+);
+
+CREATE TABLE students (
+    student_id INT PRIMARY KEY,
+    name VARCHAR(100)
+);
+
+CREATE TABLE issued_books (
+    book_id INT,
+    student_id INT,
+    status VARCHAR(20),
+    FOREIGN KEY (book_id) REFERENCES books(book_id),
+    FOREIGN KEY (student_id) REFERENCES students(student_id)
+);

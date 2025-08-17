@@ -1,0 +1,170 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.sql.*;
+
+// ===== Abstract Class =====
+abstract class DatabaseConnection {
+    protected Connection conn;
+
+    public abstract void connect();
+
+    public void close() {
+        try {
+            if (conn != null) conn.close();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+// ===== Main Class =====
+public class LibraryManagement extends DatabaseConnection implements ActionListener {
+    JFrame frame;
+    JTextField tfBookId, tfBookName, tfAuthor, tfStudentId, tfStudentName;
+    JButton btnAddBook, btnViewBooks, btnAddStudent, btnViewStudents, btnIssue, btnReturn;
+    JTextArea output;
+
+    // MySQL Connection
+    @Override
+    public void connect() {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            conn = DriverManager.getConnection("jdbc:mysql://localhost:3306/librarydb", "root", "password");
+            System.out.println("✅ Database Connected!");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    // GUI Setup
+    public LibraryManagement() {
+        connect();
+
+        frame = new JFrame("📚 Library Management System");
+        frame.setSize(700, 600);
+        frame.setLayout(new BorderLayout());
+
+        JPanel inputPanel = new JPanel(new GridLayout(6, 2, 10, 10));
+
+        inputPanel.add(new JLabel("Book ID:"));
+        tfBookId = new JTextField();
+        inputPanel.add(tfBookId);
+
+        inputPanel.add(new JLabel("Book Name:"));
+        tfBookName = new JTextField();
+        inputPanel.add(tfBookName);
+
+        inputPanel.add(new JLabel("Author:"));
+        tfAuthor = new JTextField();
+        inputPanel.add(tfAuthor);
+
+        inputPanel.add(new JLabel("Student ID:"));
+        tfStudentId = new JTextField();
+        inputPanel.add(tfStudentId);
+
+        inputPanel.add(new JLabel("Student Name:"));
+        tfStudentName = new JTextField();
+        inputPanel.add(tfStudentName);
+
+        // Buttons
+        btnAddBook = new JButton("Add Book");
+        btnViewBooks = new JButton("View Books");
+        btnAddStudent = new JButton("Add Student");
+        btnViewStudents = new JButton("View Students");
+        btnIssue = new JButton("Issue Book");
+        btnReturn = new JButton("Return Book");
+
+        JPanel buttonPanel = new JPanel(new GridLayout(2, 3, 10, 10));
+        buttonPanel.add(btnAddBook);
+        buttonPanel.add(btnViewBooks);
+        buttonPanel.add(btnAddStudent);
+        buttonPanel.add(btnViewStudents);
+        buttonPanel.add(btnIssue);
+        buttonPanel.add(btnReturn);
+
+        // Output Area
+        output = new JTextArea();
+        JScrollPane scroll = new JScrollPane(output);
+
+        frame.add(inputPanel, BorderLayout.NORTH);
+        frame.add(buttonPanel, BorderLayout.CENTER);
+        frame.add(scroll, BorderLayout.SOUTH);
+
+        // Register Action Listeners
+        btnAddBook.addActionListener(this);
+        btnViewBooks.addActionListener(this);
+        btnAddStudent.addActionListener(this);
+        btnViewStudents.addActionListener(this);
+        btnIssue.addActionListener(this);
+        btnReturn.addActionListener(this);
+
+        frame.setVisible(true);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    // Handle Actions
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        try {
+            if (e.getSource() == btnAddBook) {
+                String sql = "INSERT INTO books VALUES(?,?,?)";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setInt(1, Integer.parseInt(tfBookId.getText()));
+                ps.setString(2, tfBookName.getText());
+                ps.setString(3, tfAuthor.getText());
+                ps.executeUpdate();
+                output.append("✅ Book Added!\n");
+
+            } else if (e.getSource() == btnViewBooks) {
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM books");
+                output.append("📚 Books:\n");
+                while (rs.next()) {
+                    output.append(rs.getInt(1) + " | " + rs.getString(2) + " | " + rs.getString(3) + "\n");
+                }
+
+            } else if (e.getSource() == btnAddStudent) {
+                String sql = "INSERT INTO students VALUES(?,?)";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setInt(1, Integer.parseInt(tfStudentId.getText()));
+                ps.setString(2, tfStudentName.getText());
+                ps.executeUpdate();
+                output.append("✅ Student Added!\n");
+
+            } else if (e.getSource() == btnViewStudents) {
+                Statement st = conn.createStatement();
+                ResultSet rs = st.executeQuery("SELECT * FROM students");
+                output.append("👩‍🎓 Students:\n");
+                while (rs.next()) {
+                    output.append(rs.getInt(1) + " | " + rs.getString(2) + "\n");
+                }
+
+            } else if (e.getSource() == btnIssue) {
+                String sql = "INSERT INTO issued_books VALUES(?,?,?)";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setInt(1, Integer.parseInt(tfBookId.getText()));
+                ps.setInt(2, Integer.parseInt(tfStudentId.getText()));
+                ps.setString(3, "ISSUED");
+                ps.executeUpdate();
+                output.append("📕 Book Issued!\n");
+
+            } else if (e.getSource() == btnReturn) {
+                String sql = "DELETE FROM issued_books WHERE book_id=? AND student_id=?";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setInt(1, Integer.parseInt(tfBookId.getText()));
+                ps.setInt(2, Integer.parseInt(tfStudentId.getText()));
+                ps.executeUpdate();
+                output.append("📗 Book Returned!\n");
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            output.append("❌ Error: " + ex.getMessage() + "\n");
+        }
+    }
+
+    // Main
+    public static void main(String[] args) {
+        new LibraryManagement();
+    }
+}
